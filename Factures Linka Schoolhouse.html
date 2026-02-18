@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur Factures - Linka Schoolhouse</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #feca57);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        .header p { font-size: 1.2em; opacity: 0.95; }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1.05em;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: white;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(40, 167, 69, 0.4);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #ffa500, #ff8c00);
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(255, 165, 0, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .client-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .client-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            border-left: 4px solid #667eea;
+        }
+        
+        .client-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .client-name {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .client-total {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #28a745;
+        }
+        
+        .preview-facture {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.05);
+            font-family: 'Courier New', monospace;
+            line-height: 1.8;
+            min-height: 300px;
+            white-space: pre-wrap;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .total-display {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .total-display h3 {
+            font-size: 1.3em;
+            margin-bottom: 8px;
+        }
+        
+        .total-display .montant {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏫 Etudes Linka Schoolhouse</h1>
+            <p>Générateur de Factures Personnalisées</p>
+        </div>
+
+        <div class="main-content">
+            <div class="section">
+                <h2>📝 Nouvelle Facture</h2>
+                
+                <div class="form-group">
+                    <label>Mois de facturation</label>
+                    <select id="mois">
+                        <option value="Janvier 2026">Janvier 2026</option>
+                        <option value="Février 2026">Février 2026</option>
+                        <option value="Mars 2026">Mars 2026</option>
+                        <option value="Avril 2026" selected>Avril 2026</option>
+                        <option value="Mai 2026">Mai 2026</option>
+                        <option value="Juin 2026">Juin 2026</option>
+                        <option value="Juillet 2026">Juillet 2026</option>
+                        <option value="Août 2026">Août 2026</option>
+                        <option value="Septembre 2026">Septembre 2026</option>
+                        <option value="Octobre 2026">Octobre 2026</option>
+                        <option value="Novembre 2026">Novembre 2026</option>
+                        <option value="Décembre 2026">Décembre 2026</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Nom du Client *</label>
+                    <input type="text" id="clientName" placeholder="Ex: WONG PUGIBET Kylian">
+                </div>
+
+                <div class="form-group">
+                    <label>Jours d'Études (0-20)</label>
+                    <input type="number" id="jours" value="5" min="0" max="20">
+                </div>
+
+                <div class="form-group">
+                    <label>Tarif Études (total du mois)</label>
+                    <select id="prixEtudes">
+                        <option value="33000">33 000 Fcp</option>
+                        <option value="30000">30 000 Fcp</option>
+                        <option value="28000">28 000 Fcp</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Transport</label>
+                    <select id="transport">
+                        <option value="10000">10 000 Fcp</option>
+                        <option value="8000">8 000 Fcp</option>
+                        <option value="6000">6 000 Fcp</option>
+                        <option value="0">Pas de transport (0 Fcp)</option>
+                    </select>
+                </div>
+
+                <div class="total-display">
+                    <h3>Total à régler</h3>
+                    <div class="montant" id="totalMontant">43 000 F</div>
+                </div>
+
+                <button class="btn btn-success" onclick="ajouterClient()">➕ Ajouter à la liste</button>
+                <button class="btn btn-primary" onclick="genererPDFUnique()">📄 Générer PDF Unique</button>
+            </div>
+
+            <div class="section">
+                <h2>👥 Clients du mois (<span id="nbClients">0</span>)</h2>
+                
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="statClients">0</div>
+                        <div class="stat-label">Clients</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statTotal">0 F</div>
+                        <div class="stat-label">Total Mois</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="statMoyenne">0 F</div>
+                        <div class="stat-label">Moyenne</div>
+                    </div>
+                </div>
+                
+                <div class="client-list" id="clientList">
+                    <p style="text-align: center; color: #6c757d; padding: 20px;">
+                        Aucun client ajouté. Commencez par remplir le formulaire ⬅️
+                    </p>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-warning" onclick="genererToutesFact()">📊 Toutes en PDF</button>
+                    <button class="btn btn-primary" onclick="viderListe()">🗑️ Vider liste</button>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 30px;">
+            <div class="section">
+                <h2>👁️ Aperçu Facture</h2>
+                <div class="preview-facture" id="preview">Remplissez le formulaire pour voir l'aperçu...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let clients = [];
+        
+        // Calcul automatique
+        ['clientName', 'mois', 'jours', 'prixEtudes', 'transport'].forEach(id => {
+            const elem = document.getElementById(id);
+            elem.addEventListener('input', updatePreview);
+            elem.addEventListener('change', updatePreview);
+        });
+
+        function updatePreview() {
+            const mois = document.getElementById('mois').value;
+            const nom = document.getElementById('clientName').value || 'NOM CLIENT';
+            const jours = parseInt(document.getElementById('jours').value) || 0;
+            const tarifEtudes = parseInt(document.getElementById('prixEtudes').value) || 0;
+            const transport = parseInt(document.getElementById('transport').value) || 0;
+            
+            const total = tarifEtudes + transport;
+            
+            document.getElementById('totalMontant').textContent = total.toLocaleString() + ' F';
+            
+            const preview = `
+[LOGO LINKA SCHOOLHOUSE]
+
+Etudes Linka Schoolhouse
+Contact Vaea
+Pirae rue Gadiot
+Tel : 89797110
+Email : sweetyheiana@gmail.com
+
+Facture du mois de ${mois}
+
+${nom}
+
+Etudes ${jours} jours            ${tarifEtudes.toLocaleString()} Fcp
+Transport                        ${transport.toLocaleString()} Fcp
+Total du mois                    ${total.toLocaleString()} Fcp
+
+TOTAL A REGLER                   ${total.toLocaleString()} Fcp
+
+                MERCI
+
+RIB Code banque : 17469 Code guichet : 00005
+N° compte 16989400086 Clé rib 47
+FR 76 1746 9000 0516 9894 0008 647
+au nom de TEROOATEA Vaea`;
+            
+            document.getElementById('preview').textContent = preview;
+        }
+
+        function ajouterClient() {
+            const mois = document.getElementById('mois').value;
+            const nom = document.getElementById('clientName').value.trim();
+            
+            if (!nom) {
+                alert('⚠️ Veuillez entrer le nom du client');
+                return;
+            }
+            
+            const jours = parseInt(document.getElementById('jours').value) || 0;
+            const tarifEtudes = parseInt(document.getElementById('prixEtudes').value) || 0;
+            const transport = parseInt(document.getElementById('transport').value) || 0;
+            const total = tarifEtudes + transport;
+            
+            clients.push({
+                mois,
+                nom,
+                jours,
+                tarifEtudes,
+                transport,
+                total
+            });
+            
+            afficherClients();
+            
+            // Réinitialiser nom seulement
+            document.getElementById('clientName').value = '';
+            document.getElementById('clientName').focus();
+            updatePreview();
+        }
+
+        function afficherClients() {
+            const liste = document.getElementById('clientList');
+            
+            if (clients.length === 0) {
+                liste.innerHTML = '<p style="text-align: center; color: #6c757d; padding: 20px;">Aucun client ajouté</p>';
+                document.getElementById('nbClients').textContent = '0';
+                document.getElementById('statClients').textContent = '0';
+                document.getElementById('statTotal').textContent = '0 F';
+                document.getElementById('statMoyenne').textContent = '0 F';
+                return;
+            }
+            
+            liste.innerHTML = clients.map((c, i) => `
+                <div class="client-item">
+                    <span class="client-name">${i+1}. ${c.nom}</span>
+                    <span class="client-total">${c.total.toLocaleString()} F</span>
+                </div>
+            `).join('');
+            
+            const totalGeneral = clients.reduce((sum, c) => sum + c.total, 0);
+            const moyenne = Math.round(totalGeneral / clients.length);
+            
+            document.getElementById('nbClients').textContent = clients.length;
+            document.getElementById('statClients').textContent = clients.length;
+            document.getElementById('statTotal').textContent = totalGeneral.toLocaleString() + ' F';
+            document.getElementById('statMoyenne').textContent = moyenne.toLocaleString() + ' F';
+        }
+
+        function genererPDFUnique() {
+            const nom = document.getElementById('clientName').value.trim();
+            if (!nom) {
+                alert('⚠️ Veuillez entrer le nom du client');
+                return;
+            }
+            
+            const mois = document.getElementById('mois').value;
+            const jours = parseInt(document.getElementById('jours').value) || 0;
+            const tarifEtudes = parseInt(document.getElementById('prixEtudes').value) || 0;
+            const transport = parseInt(document.getElementById('transport').value) || 0;
+            const total = tarifEtudes + transport;
+            
+            genererPDF({mois, nom, jours, tarifEtudes, transport, total});
+        }
+
+        function genererToutesFact() {
+            if (clients.length === 0) {
+                alert('⚠️ Aucun client dans la liste');
+                return;
+            }
+            
+            if (!confirm(`Générer ${clients.length} factures PDF ?`)) return;
+            
+            clients.forEach((client, i) => {
+                setTimeout(() => genererPDF(client), i * 500);
+            });
+        }
+
+        function genererPDF(client) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            let y = 10;
+            
+            // Logo en-tête
+            try {
+                const logoURL = 'https://agi-prod-file-upload-public-main-use1.s3.amazonaws.com/1ee72f1c-9891-4410-b97c-d7a9bd271b66';
+                doc.addImage(logoURL, 'JPEG', 15, y, 50, 35);
+            } catch(e) {
+                console.log('Logo non chargé, continuation sans logo');
+            }
+            y += 40;
+            
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(33, 47, 166); // Bleu Etudes Linka
+            doc.text('Etudes Linka Schoolhouse', 20, y); y += 7;
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            doc.setTextColor(0, 0, 0);
+            doc.text('Contact Vaea', 20, y); y += 5;
+            doc.text('Pirae rue Gadiot', 20, y); y += 5;
+            doc.text('Tel : 89797110', 20, y); y += 5;
+            doc.text('Email : sweetyheiana@gmail.com', 20, y); y += 12;
+            
+            doc.setFontSize(14);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(33, 47, 166);
+            doc.text(`Facture du mois de ${client.mois}`, 20, y); y += 12;
+            
+            doc.setFontSize(13);
+            doc.setTextColor(0, 0, 0);
+            doc.text(client.nom, 20, y); y += 12;
+            
+            doc.setFontSize(11);
+            doc.setFont(undefined, 'normal');
+            
+            // Ligne Etudes avec alignement
+            doc.text(`Etudes ${client.jours} jours`, 20, y);
+            doc.text(`${client.tarifEtudes.toLocaleString()} Fcp`, 180, y, {align: 'right'}); y += 7;
+            
+            // Ligne Transport avec alignement
+            doc.text('Transport', 20, y);
+            doc.text(`${client.transport.toLocaleString()} Fcp`, 180, y, {align: 'right'}); y += 7;
+            
+            // Ligne Total du mois avec alignement
+            doc.text('Total du mois', 20, y);
+            doc.text(`${client.total.toLocaleString()} Fcp`, 180, y, {align: 'right'}); y += 12;
+            
+            // TOTAL A REGLER en vert et gras
+            doc.setFontSize(13);
+            doc.setFont(undefined, 'bold');
+            doc.setTextColor(40, 167, 69); // Vert
+            doc.text('TOTAL A REGLER', 20, y);
+            doc.text(`${client.total.toLocaleString()} Fcp`, 180, y, {align: 'right'}); y += 15;
+            
+            doc.setTextColor(0, 0, 0);
+            
+            doc.setFontSize(14);
+            doc.text('MERCI', 105, y, {align: 'center'}); y += 15;
+            
+            doc.setFontSize(10);
+            doc.setFont(undefined, 'normal');
+            doc.text('RIB Code banque : 17469 Code guichet : 00005', 20, y); y += 6;
+            doc.text('N° compte 16989400086 Clé rib 47', 20, y); y += 6;
+            doc.text('FR 76 1746 9000 0516 9894 0008 647', 20, y); y += 6;
+            doc.text('au nom de TEROOATEA Vaea', 20, y);
+            
+            const nomFichier = `Facture_${client.nom.replace(/[^a-zA-Z0-9]/g, '_')}_${client.mois.replace(/ /g, '_')}.pdf`;
+            doc.save(nomFichier);
+        }
+
+        function viderListe() {
+            if (clients.length === 0) return;
+            if (confirm(`Vider la liste de ${clients.length} clients ?`)) {
+                clients = [];
+                afficherClients();
+            }
+        }
+
+        updatePreview();
+    </script>
+</body>
+</html>
